@@ -1,78 +1,102 @@
-import Image from "next/image";
-import { Geist, Geist_Mono } from "next/font/google";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { useState, useEffect } from 'react';
+import axios from 'axios';
+import Layout from '../components/Layout';
+import RecipeCard from '../components/RecipeCard';
+import { Search, ChefHat } from 'lucide-react';
 
 export default function Home() {
+  const [recipes, setRecipes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    fetchRecipes();
+  }, []);
+
+  const fetchRecipes = async (search = '') => {
+    try {
+      setLoading(true);
+      const url = search ? `/api/recipes?search=${search}` : '/api/recipes';
+      const response = await axios.get(url);
+      setRecipes(response.data.recipes || []);
+    } catch (error) {
+      console.error('Error fetching recipes:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    fetchRecipes(searchTerm);
+  };
+
   return (
-    <div
-      className={`${geistSans.className} ${geistMono.className} flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black`}
-    >
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the index.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <Layout>
+      {/* Hero Section */}
+      <div className="text-center mb-12 animate-fade-in w-full">
+        <h1 className="text-5xl md:text-6xl font-bold gradient-text mb-4">
+          Discover Amazing Recipes
+        </h1>
+        <p className="text-lg opacity-70 max-w-2xl mx-auto px-4">
+          Share your culinary creations and explore recipes from food lovers around the world
+        </p>
+      </div>
+
+      {/* Search Bar */}
+      <div className="w-full max-w-2xl mx-auto mb-12 animate-slide-in px-4">
+        <form onSubmit={handleSearch}>
+          <div className="relative w-full">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search recipes..."
+              className="input pl-12 pr-28 w-full"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs/pages/getting-started?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <Search
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-primary opacity-70 pointer-events-none"
+              size={20}
+            />
+            <button
+              type="submit"
+              className="absolute right-2 top-1/2 -translate-y-1/2 btn btn-primary text-sm px-4 py-2"
+            >
+              Search
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Recipes Grid */}
+      <div className="w-full px-4">
+        {loading ? (
+          <div className="flex justify-center items-center py-20">
+            <div className="spinner" />
+          </div>
+        ) : recipes.length > 0 ? (
+          <div
+            className={`grid gap-6 ${recipes.length === 1
+              ? 'grid-cols-1 place-items-center'
+              : recipes.length === 2
+                ? 'grid-cols-1 md:grid-cols-2 justify-center'
+                : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+              }`}
           >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            {recipes.map((recipe) => (
+              <RecipeCard key={recipe.id} recipe={recipe} />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-20 opacity-50">
+            <ChefHat size={64} className="mx-auto mb-4" />
+            <p className="text-xl">No recipes found</p>
+            <p className="text-sm mt-2">
+              Try a different search or create your first recipe!
+            </p>
+          </div>
+        )}
+      </div>
+    </Layout>
   );
 }
